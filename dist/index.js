@@ -2,1470 +2,12 @@ import { createRequire } from 'module';
 import path from 'path';
 import fs from 'fs';
 
-const require$1 = createRequire(import.meta.url);
-var __create = Object.create;
+createRequire(import.meta.url);
 var __defProp = Object.defineProperty;
-var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-var __getOwnPropNames = Object.getOwnPropertyNames;
-var __getProtoOf = Object.getPrototypeOf;
-var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __require = /* @__PURE__ */ ((x) => typeof require$1 !== "undefined" ? require$1 : typeof Proxy !== "undefined" ? new Proxy(x, {
-  get: (a, b) => (typeof require$1 !== "undefined" ? require$1 : a)[b]
-}) : x)(function(x) {
-  if (typeof require$1 !== "undefined") return require$1.apply(this, arguments);
-  throw Error('Dynamic require of "' + x + '" is not supported');
-});
-var __commonJS = (cb, mod) => function __require2() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
-};
 var __export = (target, all2) => {
   for (var name in all2)
     __defProp(target, name, { get: all2[name], enumerable: true });
 };
-var __copyProps = (to, from, except, desc) => {
-  if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
-  }
-  return to;
-};
-var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
-  // If the importer is in node compatibility mode or this is not an ESM
-  // file that has been converted to a CommonJS file using a Babel-
-  // compatible transform (i.e. "__esModule" has not been set), then set
-  // "default" to the CommonJS "module.exports" for node compatibility.
-  __defProp(target, "default", { value: mod, enumerable: true }) ,
-  mod
-));
-
-// node_modules/inherits/inherits_browser.js
-var require_inherits_browser = __commonJS({
-  "node_modules/inherits/inherits_browser.js"(exports, module) {
-    if (typeof Object.create === "function") {
-      module.exports = function inherits(ctor, superCtor) {
-        if (superCtor) {
-          ctor.super_ = superCtor;
-          ctor.prototype = Object.create(superCtor.prototype, {
-            constructor: {
-              value: ctor,
-              enumerable: false,
-              writable: true,
-              configurable: true
-            }
-          });
-        }
-      };
-    } else {
-      module.exports = function inherits(ctor, superCtor) {
-        if (superCtor) {
-          ctor.super_ = superCtor;
-          var TempCtor = function() {
-          };
-          TempCtor.prototype = superCtor.prototype;
-          ctor.prototype = new TempCtor();
-          ctor.prototype.constructor = ctor;
-        }
-      };
-    }
-  }
-});
-
-// node_modules/inherits/inherits.js
-var require_inherits = __commonJS({
-  "node_modules/inherits/inherits.js"(exports, module) {
-    try {
-      util = __require("util");
-      if (typeof util.inherits !== "function") throw "";
-      module.exports = util.inherits;
-    } catch (e) {
-      module.exports = require_inherits_browser();
-    }
-    var util;
-  }
-});
-
-// node_modules/queue/index.js
-var require_queue = __commonJS({
-  "node_modules/queue/index.js"(exports, module) {
-    var inherits = require_inherits();
-    var EventEmitter = __require("events").EventEmitter;
-    module.exports = Queue;
-    module.exports.default = Queue;
-    function Queue(options) {
-      if (!(this instanceof Queue)) {
-        return new Queue(options);
-      }
-      EventEmitter.call(this);
-      options = options || {};
-      this.concurrency = options.concurrency || Infinity;
-      this.timeout = options.timeout || 0;
-      this.autostart = options.autostart || false;
-      this.results = options.results || null;
-      this.pending = 0;
-      this.session = 0;
-      this.running = false;
-      this.jobs = [];
-      this.timers = {};
-    }
-    inherits(Queue, EventEmitter);
-    var arrayMethods = [
-      "pop",
-      "shift",
-      "indexOf",
-      "lastIndexOf"
-    ];
-    arrayMethods.forEach(function(method) {
-      Queue.prototype[method] = function() {
-        return Array.prototype[method].apply(this.jobs, arguments);
-      };
-    });
-    Queue.prototype.slice = function(begin, end) {
-      this.jobs = this.jobs.slice(begin, end);
-      return this;
-    };
-    Queue.prototype.reverse = function() {
-      this.jobs.reverse();
-      return this;
-    };
-    var arrayAddMethods = [
-      "push",
-      "unshift",
-      "splice"
-    ];
-    arrayAddMethods.forEach(function(method) {
-      Queue.prototype[method] = function() {
-        var methodResult = Array.prototype[method].apply(this.jobs, arguments);
-        if (this.autostart) {
-          this.start();
-        }
-        return methodResult;
-      };
-    });
-    Object.defineProperty(Queue.prototype, "length", {
-      get: function() {
-        return this.pending + this.jobs.length;
-      }
-    });
-    Queue.prototype.start = function(cb) {
-      if (cb) {
-        callOnErrorOrEnd.call(this, cb);
-      }
-      this.running = true;
-      if (this.pending >= this.concurrency) {
-        return;
-      }
-      if (this.jobs.length === 0) {
-        if (this.pending === 0) {
-          done.call(this);
-        }
-        return;
-      }
-      var self2 = this;
-      var job = this.jobs.shift();
-      var once = true;
-      var session = this.session;
-      var timeoutId = null;
-      var didTimeout = false;
-      var resultIndex = null;
-      var timeout = job.hasOwnProperty("timeout") ? job.timeout : this.timeout;
-      function next(err, result) {
-        if (once && self2.session === session) {
-          once = false;
-          self2.pending--;
-          if (timeoutId !== null) {
-            delete self2.timers[timeoutId];
-            clearTimeout(timeoutId);
-          }
-          if (err) {
-            self2.emit("error", err, job);
-          } else if (didTimeout === false) {
-            if (resultIndex !== null) {
-              self2.results[resultIndex] = Array.prototype.slice.call(arguments, 1);
-            }
-            self2.emit("success", result, job);
-          }
-          if (self2.session === session) {
-            if (self2.pending === 0 && self2.jobs.length === 0) {
-              done.call(self2);
-            } else if (self2.running) {
-              self2.start();
-            }
-          }
-        }
-      }
-      if (timeout) {
-        timeoutId = setTimeout(function() {
-          didTimeout = true;
-          if (self2.listeners("timeout").length > 0) {
-            self2.emit("timeout", next, job);
-          } else {
-            next();
-          }
-        }, timeout);
-        this.timers[timeoutId] = timeoutId;
-      }
-      if (this.results) {
-        resultIndex = this.results.length;
-        this.results[resultIndex] = null;
-      }
-      this.pending++;
-      self2.emit("start", job);
-      var promise = job(next);
-      if (promise && promise.then && typeof promise.then === "function") {
-        promise.then(function(result) {
-          return next(null, result);
-        }).catch(function(err) {
-          return next(err || true);
-        });
-      }
-      if (this.running && this.jobs.length > 0) {
-        this.start();
-      }
-    };
-    Queue.prototype.stop = function() {
-      this.running = false;
-    };
-    Queue.prototype.end = function(err) {
-      clearTimers.call(this);
-      this.jobs.length = 0;
-      this.pending = 0;
-      done.call(this, err);
-    };
-    function clearTimers() {
-      for (var key in this.timers) {
-        var timeoutId = this.timers[key];
-        delete this.timers[key];
-        clearTimeout(timeoutId);
-      }
-    }
-    function callOnErrorOrEnd(cb) {
-      var self2 = this;
-      this.on("error", onerror);
-      this.on("end", onend);
-      function onerror(err) {
-        self2.end(err);
-      }
-      function onend(err) {
-        self2.removeListener("error", onerror);
-        self2.removeListener("end", onend);
-        cb(err, this.results);
-      }
-    }
-    function done(err) {
-      this.session++;
-      this.running = false;
-      this.emit("end", err);
-    }
-  }
-});
-
-// node_modules/image-size/dist/types/utils.js
-var require_utils = __commonJS({
-  "node_modules/image-size/dist/types/utils.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.findBox = exports.readUInt = exports.readUInt32LE = exports.readUInt32BE = exports.readInt32LE = exports.readUInt24LE = exports.readUInt16LE = exports.readUInt16BE = exports.readInt16LE = exports.toHexString = exports.toUTF8String = void 0;
-    var decoder = new TextDecoder();
-    var toUTF8String = (input, start = 0, end = input.length) => decoder.decode(input.slice(start, end));
-    exports.toUTF8String = toUTF8String;
-    var toHexString = (input, start = 0, end = input.length) => input.slice(start, end).reduce((memo, i) => memo + ("0" + i.toString(16)).slice(-2), "");
-    exports.toHexString = toHexString;
-    var readInt16LE = (input, offset = 0) => {
-      const val = input[offset] + input[offset + 1] * 2 ** 8;
-      return val | (val & 2 ** 15) * 131070;
-    };
-    exports.readInt16LE = readInt16LE;
-    var readUInt16BE = (input, offset = 0) => input[offset] * 2 ** 8 + input[offset + 1];
-    exports.readUInt16BE = readUInt16BE;
-    var readUInt16LE = (input, offset = 0) => input[offset] + input[offset + 1] * 2 ** 8;
-    exports.readUInt16LE = readUInt16LE;
-    var readUInt24LE = (input, offset = 0) => input[offset] + input[offset + 1] * 2 ** 8 + input[offset + 2] * 2 ** 16;
-    exports.readUInt24LE = readUInt24LE;
-    var readInt32LE = (input, offset = 0) => input[offset] + input[offset + 1] * 2 ** 8 + input[offset + 2] * 2 ** 16 + (input[offset + 3] << 24);
-    exports.readInt32LE = readInt32LE;
-    var readUInt32BE = (input, offset = 0) => input[offset] * 2 ** 24 + input[offset + 1] * 2 ** 16 + input[offset + 2] * 2 ** 8 + input[offset + 3];
-    exports.readUInt32BE = readUInt32BE;
-    var readUInt32LE = (input, offset = 0) => input[offset] + input[offset + 1] * 2 ** 8 + input[offset + 2] * 2 ** 16 + input[offset + 3] * 2 ** 24;
-    exports.readUInt32LE = readUInt32LE;
-    var methods = {
-      readUInt16BE: exports.readUInt16BE,
-      readUInt16LE: exports.readUInt16LE,
-      readUInt32BE: exports.readUInt32BE,
-      readUInt32LE: exports.readUInt32LE
-    };
-    function readUInt(input, bits, offset, isBigEndian) {
-      offset = offset || 0;
-      const endian = isBigEndian ? "BE" : "LE";
-      const methodName = "readUInt" + bits + endian;
-      return methods[methodName](input, offset);
-    }
-    exports.readUInt = readUInt;
-    function readBox(input, offset) {
-      if (input.length - offset < 4)
-        return;
-      const boxSize = (0, exports.readUInt32BE)(input, offset);
-      if (input.length - offset < boxSize)
-        return;
-      return {
-        name: (0, exports.toUTF8String)(input, 4 + offset, 8 + offset),
-        offset,
-        size: boxSize
-      };
-    }
-    function findBox(input, boxName, offset) {
-      while (offset < input.length) {
-        const box = readBox(input, offset);
-        if (!box)
-          break;
-        if (box.name === boxName)
-          return box;
-        offset += box.size > 0 ? box.size : 8;
-      }
-    }
-    exports.findBox = findBox;
-  }
-});
-
-// node_modules/image-size/dist/types/bmp.js
-var require_bmp = __commonJS({
-  "node_modules/image-size/dist/types/bmp.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.BMP = void 0;
-    var utils_1 = require_utils();
-    exports.BMP = {
-      validate: (input) => (0, utils_1.toUTF8String)(input, 0, 2) === "BM",
-      calculate: (input) => ({
-        height: Math.abs((0, utils_1.readInt32LE)(input, 22)),
-        width: (0, utils_1.readUInt32LE)(input, 18)
-      })
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/ico.js
-var require_ico = __commonJS({
-  "node_modules/image-size/dist/types/ico.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.ICO = void 0;
-    var utils_1 = require_utils();
-    var TYPE_ICON = 1;
-    var SIZE_HEADER = 2 + 2 + 2;
-    var SIZE_IMAGE_ENTRY = 1 + 1 + 1 + 1 + 2 + 2 + 4 + 4;
-    function getSizeFromOffset(input, offset) {
-      const value = input[offset];
-      return value === 0 ? 256 : value;
-    }
-    function getImageSize(input, imageIndex) {
-      const offset = SIZE_HEADER + imageIndex * SIZE_IMAGE_ENTRY;
-      return {
-        height: getSizeFromOffset(input, offset + 1),
-        width: getSizeFromOffset(input, offset)
-      };
-    }
-    exports.ICO = {
-      validate(input) {
-        const reserved = (0, utils_1.readUInt16LE)(input, 0);
-        const imageCount = (0, utils_1.readUInt16LE)(input, 4);
-        if (reserved !== 0 || imageCount === 0)
-          return false;
-        const imageType = (0, utils_1.readUInt16LE)(input, 2);
-        return imageType === TYPE_ICON;
-      },
-      calculate(input) {
-        const nbImages = (0, utils_1.readUInt16LE)(input, 4);
-        const imageSize2 = getImageSize(input, 0);
-        if (nbImages === 1)
-          return imageSize2;
-        const imgs = [imageSize2];
-        for (let imageIndex = 1; imageIndex < nbImages; imageIndex += 1) {
-          imgs.push(getImageSize(input, imageIndex));
-        }
-        return {
-          height: imageSize2.height,
-          images: imgs,
-          width: imageSize2.width
-        };
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/cur.js
-var require_cur = __commonJS({
-  "node_modules/image-size/dist/types/cur.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.CUR = void 0;
-    var ico_1 = require_ico();
-    var utils_1 = require_utils();
-    var TYPE_CURSOR = 2;
-    exports.CUR = {
-      validate(input) {
-        const reserved = (0, utils_1.readUInt16LE)(input, 0);
-        const imageCount = (0, utils_1.readUInt16LE)(input, 4);
-        if (reserved !== 0 || imageCount === 0)
-          return false;
-        const imageType = (0, utils_1.readUInt16LE)(input, 2);
-        return imageType === TYPE_CURSOR;
-      },
-      calculate: (input) => ico_1.ICO.calculate(input)
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/dds.js
-var require_dds = __commonJS({
-  "node_modules/image-size/dist/types/dds.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.DDS = void 0;
-    var utils_1 = require_utils();
-    exports.DDS = {
-      validate: (input) => (0, utils_1.readUInt32LE)(input, 0) === 542327876,
-      calculate: (input) => ({
-        height: (0, utils_1.readUInt32LE)(input, 12),
-        width: (0, utils_1.readUInt32LE)(input, 16)
-      })
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/gif.js
-var require_gif = __commonJS({
-  "node_modules/image-size/dist/types/gif.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.GIF = void 0;
-    var utils_1 = require_utils();
-    var gifRegexp = /^GIF8[79]a/;
-    exports.GIF = {
-      validate: (input) => gifRegexp.test((0, utils_1.toUTF8String)(input, 0, 6)),
-      calculate: (input) => ({
-        height: (0, utils_1.readUInt16LE)(input, 8),
-        width: (0, utils_1.readUInt16LE)(input, 6)
-      })
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/heif.js
-var require_heif = __commonJS({
-  "node_modules/image-size/dist/types/heif.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.HEIF = void 0;
-    var utils_1 = require_utils();
-    var brandMap = {
-      avif: "avif",
-      mif1: "heif",
-      msf1: "heif",
-      // heif-sequence
-      heic: "heic",
-      heix: "heic",
-      hevc: "heic",
-      // heic-sequence
-      hevx: "heic"
-      // heic-sequence
-    };
-    exports.HEIF = {
-      validate(input) {
-        const boxType = (0, utils_1.toUTF8String)(input, 4, 8);
-        if (boxType !== "ftyp")
-          return false;
-        const ftypBox = (0, utils_1.findBox)(input, "ftyp", 0);
-        if (!ftypBox)
-          return false;
-        const brand = (0, utils_1.toUTF8String)(input, ftypBox.offset + 8, ftypBox.offset + 12);
-        return brand in brandMap;
-      },
-      calculate(input) {
-        const metaBox = (0, utils_1.findBox)(input, "meta", 0);
-        const iprpBox = metaBox && (0, utils_1.findBox)(input, "iprp", metaBox.offset + 12);
-        const ipcoBox = iprpBox && (0, utils_1.findBox)(input, "ipco", iprpBox.offset + 8);
-        const ispeBox = ipcoBox && (0, utils_1.findBox)(input, "ispe", ipcoBox.offset + 8);
-        if (ispeBox) {
-          return {
-            height: (0, utils_1.readUInt32BE)(input, ispeBox.offset + 16),
-            width: (0, utils_1.readUInt32BE)(input, ispeBox.offset + 12),
-            type: (0, utils_1.toUTF8String)(input, 8, 12)
-          };
-        }
-        throw new TypeError("Invalid HEIF, no size found");
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/icns.js
-var require_icns = __commonJS({
-  "node_modules/image-size/dist/types/icns.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.ICNS = void 0;
-    var utils_1 = require_utils();
-    var SIZE_HEADER = 4 + 4;
-    var FILE_LENGTH_OFFSET = 4;
-    var ENTRY_LENGTH_OFFSET = 4;
-    var ICON_TYPE_SIZE = {
-      ICON: 32,
-      "ICN#": 32,
-      // m => 16 x 16
-      "icm#": 16,
-      icm4: 16,
-      icm8: 16,
-      // s => 16 x 16
-      "ics#": 16,
-      ics4: 16,
-      ics8: 16,
-      is32: 16,
-      s8mk: 16,
-      icp4: 16,
-      // l => 32 x 32
-      icl4: 32,
-      icl8: 32,
-      il32: 32,
-      l8mk: 32,
-      icp5: 32,
-      ic11: 32,
-      // h => 48 x 48
-      ich4: 48,
-      ich8: 48,
-      ih32: 48,
-      h8mk: 48,
-      // . => 64 x 64
-      icp6: 64,
-      ic12: 32,
-      // t => 128 x 128
-      it32: 128,
-      t8mk: 128,
-      ic07: 128,
-      // . => 256 x 256
-      ic08: 256,
-      ic13: 256,
-      // . => 512 x 512
-      ic09: 512,
-      ic14: 512,
-      // . => 1024 x 1024
-      ic10: 1024
-    };
-    function readImageHeader(input, imageOffset) {
-      const imageLengthOffset = imageOffset + ENTRY_LENGTH_OFFSET;
-      return [
-        (0, utils_1.toUTF8String)(input, imageOffset, imageLengthOffset),
-        (0, utils_1.readUInt32BE)(input, imageLengthOffset)
-      ];
-    }
-    function getImageSize(type) {
-      const size = ICON_TYPE_SIZE[type];
-      return { width: size, height: size, type };
-    }
-    exports.ICNS = {
-      validate: (input) => (0, utils_1.toUTF8String)(input, 0, 4) === "icns",
-      calculate(input) {
-        const inputLength = input.length;
-        const fileLength = (0, utils_1.readUInt32BE)(input, FILE_LENGTH_OFFSET);
-        let imageOffset = SIZE_HEADER;
-        let imageHeader = readImageHeader(input, imageOffset);
-        let imageSize2 = getImageSize(imageHeader[0]);
-        imageOffset += imageHeader[1];
-        if (imageOffset === fileLength)
-          return imageSize2;
-        const result = {
-          height: imageSize2.height,
-          images: [imageSize2],
-          width: imageSize2.width
-        };
-        while (imageOffset < fileLength && imageOffset < inputLength) {
-          imageHeader = readImageHeader(input, imageOffset);
-          imageSize2 = getImageSize(imageHeader[0]);
-          imageOffset += imageHeader[1];
-          result.images.push(imageSize2);
-        }
-        return result;
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/j2c.js
-var require_j2c = __commonJS({
-  "node_modules/image-size/dist/types/j2c.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.J2C = void 0;
-    var utils_1 = require_utils();
-    exports.J2C = {
-      // TODO: this doesn't seem right. SIZ marker doesn't have to be right after the SOC
-      validate: (input) => (0, utils_1.readUInt32BE)(input, 0) === 4283432785,
-      calculate: (input) => ({
-        height: (0, utils_1.readUInt32BE)(input, 12),
-        width: (0, utils_1.readUInt32BE)(input, 8)
-      })
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/jp2.js
-var require_jp2 = __commonJS({
-  "node_modules/image-size/dist/types/jp2.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.JP2 = void 0;
-    var utils_1 = require_utils();
-    exports.JP2 = {
-      validate(input) {
-        const boxType = (0, utils_1.toUTF8String)(input, 4, 8);
-        if (boxType !== "jP  ")
-          return false;
-        const ftypBox = (0, utils_1.findBox)(input, "ftyp", 0);
-        if (!ftypBox)
-          return false;
-        const brand = (0, utils_1.toUTF8String)(input, ftypBox.offset + 8, ftypBox.offset + 12);
-        return brand === "jp2 ";
-      },
-      calculate(input) {
-        const jp2hBox = (0, utils_1.findBox)(input, "jp2h", 0);
-        const ihdrBox = jp2hBox && (0, utils_1.findBox)(input, "ihdr", jp2hBox.offset + 8);
-        if (ihdrBox) {
-          return {
-            height: (0, utils_1.readUInt32BE)(input, ihdrBox.offset + 8),
-            width: (0, utils_1.readUInt32BE)(input, ihdrBox.offset + 12)
-          };
-        }
-        throw new TypeError("Unsupported JPEG 2000 format");
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/jpg.js
-var require_jpg = __commonJS({
-  "node_modules/image-size/dist/types/jpg.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.JPG = void 0;
-    var utils_1 = require_utils();
-    var EXIF_MARKER = "45786966";
-    var APP1_DATA_SIZE_BYTES = 2;
-    var EXIF_HEADER_BYTES = 6;
-    var TIFF_BYTE_ALIGN_BYTES = 2;
-    var BIG_ENDIAN_BYTE_ALIGN = "4d4d";
-    var LITTLE_ENDIAN_BYTE_ALIGN = "4949";
-    var IDF_ENTRY_BYTES = 12;
-    var NUM_DIRECTORY_ENTRIES_BYTES = 2;
-    function isEXIF(input) {
-      return (0, utils_1.toHexString)(input, 2, 6) === EXIF_MARKER;
-    }
-    function extractSize(input, index2) {
-      return {
-        height: (0, utils_1.readUInt16BE)(input, index2),
-        width: (0, utils_1.readUInt16BE)(input, index2 + 2)
-      };
-    }
-    function extractOrientation(exifBlock, isBigEndian) {
-      const idfOffset = 8;
-      const offset = EXIF_HEADER_BYTES + idfOffset;
-      const idfDirectoryEntries = (0, utils_1.readUInt)(exifBlock, 16, offset, isBigEndian);
-      for (let directoryEntryNumber = 0; directoryEntryNumber < idfDirectoryEntries; directoryEntryNumber++) {
-        const start = offset + NUM_DIRECTORY_ENTRIES_BYTES + directoryEntryNumber * IDF_ENTRY_BYTES;
-        const end = start + IDF_ENTRY_BYTES;
-        if (start > exifBlock.length) {
-          return;
-        }
-        const block = exifBlock.slice(start, end);
-        const tagNumber = (0, utils_1.readUInt)(block, 16, 0, isBigEndian);
-        if (tagNumber === 274) {
-          const dataFormat = (0, utils_1.readUInt)(block, 16, 2, isBigEndian);
-          if (dataFormat !== 3) {
-            return;
-          }
-          const numberOfComponents = (0, utils_1.readUInt)(block, 32, 4, isBigEndian);
-          if (numberOfComponents !== 1) {
-            return;
-          }
-          return (0, utils_1.readUInt)(block, 16, 8, isBigEndian);
-        }
-      }
-    }
-    function validateExifBlock(input, index2) {
-      const exifBlock = input.slice(APP1_DATA_SIZE_BYTES, index2);
-      const byteAlign = (0, utils_1.toHexString)(exifBlock, EXIF_HEADER_BYTES, EXIF_HEADER_BYTES + TIFF_BYTE_ALIGN_BYTES);
-      const isBigEndian = byteAlign === BIG_ENDIAN_BYTE_ALIGN;
-      const isLittleEndian = byteAlign === LITTLE_ENDIAN_BYTE_ALIGN;
-      if (isBigEndian || isLittleEndian) {
-        return extractOrientation(exifBlock, isBigEndian);
-      }
-    }
-    function validateInput(input, index2) {
-      if (index2 > input.length) {
-        throw new TypeError("Corrupt JPG, exceeded buffer limits");
-      }
-    }
-    exports.JPG = {
-      validate: (input) => (0, utils_1.toHexString)(input, 0, 2) === "ffd8",
-      calculate(input) {
-        input = input.slice(4);
-        let orientation;
-        let next;
-        while (input.length) {
-          const i = (0, utils_1.readUInt16BE)(input, 0);
-          if (input[i] !== 255) {
-            input = input.slice(1);
-            continue;
-          }
-          if (isEXIF(input)) {
-            orientation = validateExifBlock(input, i);
-          }
-          validateInput(input, i);
-          next = input[i + 1];
-          if (next === 192 || next === 193 || next === 194) {
-            const size = extractSize(input, i + 5);
-            if (!orientation) {
-              return size;
-            }
-            return {
-              height: size.height,
-              orientation,
-              width: size.width
-            };
-          }
-          input = input.slice(i + 2);
-        }
-        throw new TypeError("Invalid JPG, no size found");
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/utils/bit-reader.js
-var require_bit_reader = __commonJS({
-  "node_modules/image-size/dist/utils/bit-reader.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.BitReader = void 0;
-    var BitReader = class {
-      constructor(input, endianness) {
-        this.input = input;
-        this.endianness = endianness;
-        this.byteOffset = 2;
-        this.bitOffset = 0;
-      }
-      /** Reads a specified number of bits, and move the offset */
-      getBits(length = 1) {
-        let result = 0;
-        let bitsRead = 0;
-        while (bitsRead < length) {
-          if (this.byteOffset >= this.input.length) {
-            throw new Error("Reached end of input");
-          }
-          const currentByte = this.input[this.byteOffset];
-          const bitsLeft = 8 - this.bitOffset;
-          const bitsToRead = Math.min(length - bitsRead, bitsLeft);
-          if (this.endianness === "little-endian") {
-            const mask = (1 << bitsToRead) - 1;
-            const bits = currentByte >> this.bitOffset & mask;
-            result |= bits << bitsRead;
-          } else {
-            const mask = (1 << bitsToRead) - 1 << 8 - this.bitOffset - bitsToRead;
-            const bits = (currentByte & mask) >> 8 - this.bitOffset - bitsToRead;
-            result = result << bitsToRead | bits;
-          }
-          bitsRead += bitsToRead;
-          this.bitOffset += bitsToRead;
-          if (this.bitOffset === 8) {
-            this.byteOffset++;
-            this.bitOffset = 0;
-          }
-        }
-        return result;
-      }
-    };
-    exports.BitReader = BitReader;
-  }
-});
-
-// node_modules/image-size/dist/types/jxl-stream.js
-var require_jxl_stream = __commonJS({
-  "node_modules/image-size/dist/types/jxl-stream.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.JXLStream = void 0;
-    var utils_1 = require_utils();
-    var bit_reader_1 = require_bit_reader();
-    function calculateImageDimension(reader, isSmallImage) {
-      if (isSmallImage) {
-        return 8 * (1 + reader.getBits(5));
-      } else {
-        const sizeClass = reader.getBits(2);
-        const extraBits = [9, 13, 18, 30][sizeClass];
-        return 1 + reader.getBits(extraBits);
-      }
-    }
-    function calculateImageWidth(reader, isSmallImage, widthMode, height) {
-      if (isSmallImage && widthMode === 0) {
-        return 8 * (1 + reader.getBits(5));
-      } else if (widthMode === 0) {
-        return calculateImageDimension(reader, false);
-      } else {
-        const aspectRatios = [1, 1.2, 4 / 3, 1.5, 16 / 9, 5 / 4, 2];
-        return Math.floor(height * aspectRatios[widthMode - 1]);
-      }
-    }
-    exports.JXLStream = {
-      validate: (input) => {
-        return (0, utils_1.toHexString)(input, 0, 2) === "ff0a";
-      },
-      calculate(input) {
-        const reader = new bit_reader_1.BitReader(input, "little-endian");
-        const isSmallImage = reader.getBits(1) === 1;
-        const height = calculateImageDimension(reader, isSmallImage);
-        const widthMode = reader.getBits(3);
-        const width = calculateImageWidth(reader, isSmallImage, widthMode, height);
-        return { width, height };
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/jxl.js
-var require_jxl = __commonJS({
-  "node_modules/image-size/dist/types/jxl.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.JXL = void 0;
-    var utils_1 = require_utils();
-    var jxl_stream_1 = require_jxl_stream();
-    function extractCodestream(input) {
-      const jxlcBox = (0, utils_1.findBox)(input, "jxlc", 0);
-      if (jxlcBox) {
-        return input.slice(jxlcBox.offset + 8, jxlcBox.offset + jxlcBox.size);
-      }
-      const partialStreams = extractPartialStreams(input);
-      if (partialStreams.length > 0) {
-        return concatenateCodestreams(partialStreams);
-      }
-      return void 0;
-    }
-    function extractPartialStreams(input) {
-      const partialStreams = [];
-      let offset = 0;
-      while (offset < input.length) {
-        const jxlpBox = (0, utils_1.findBox)(input, "jxlp", offset);
-        if (!jxlpBox)
-          break;
-        partialStreams.push(input.slice(jxlpBox.offset + 12, jxlpBox.offset + jxlpBox.size));
-        offset = jxlpBox.offset + jxlpBox.size;
-      }
-      return partialStreams;
-    }
-    function concatenateCodestreams(partialCodestreams) {
-      const totalLength = partialCodestreams.reduce((acc, curr) => acc + curr.length, 0);
-      const codestream = new Uint8Array(totalLength);
-      let position3 = 0;
-      for (const partial of partialCodestreams) {
-        codestream.set(partial, position3);
-        position3 += partial.length;
-      }
-      return codestream;
-    }
-    exports.JXL = {
-      validate: (input) => {
-        const boxType = (0, utils_1.toUTF8String)(input, 4, 8);
-        if (boxType !== "JXL ")
-          return false;
-        const ftypBox = (0, utils_1.findBox)(input, "ftyp", 0);
-        if (!ftypBox)
-          return false;
-        const brand = (0, utils_1.toUTF8String)(input, ftypBox.offset + 8, ftypBox.offset + 12);
-        return brand === "jxl ";
-      },
-      calculate(input) {
-        const codestream = extractCodestream(input);
-        if (codestream)
-          return jxl_stream_1.JXLStream.calculate(codestream);
-        throw new Error("No codestream found in JXL container");
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/ktx.js
-var require_ktx = __commonJS({
-  "node_modules/image-size/dist/types/ktx.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.KTX = void 0;
-    var utils_1 = require_utils();
-    exports.KTX = {
-      validate: (input) => {
-        const signature = (0, utils_1.toUTF8String)(input, 1, 7);
-        return ["KTX 11", "KTX 20"].includes(signature);
-      },
-      calculate: (input) => {
-        const type = input[5] === 49 ? "ktx" : "ktx2";
-        const offset = type === "ktx" ? 36 : 20;
-        return {
-          height: (0, utils_1.readUInt32LE)(input, offset + 4),
-          width: (0, utils_1.readUInt32LE)(input, offset),
-          type
-        };
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/png.js
-var require_png = __commonJS({
-  "node_modules/image-size/dist/types/png.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.PNG = void 0;
-    var utils_1 = require_utils();
-    var pngSignature = "PNG\r\n\n";
-    var pngImageHeaderChunkName = "IHDR";
-    var pngFriedChunkName = "CgBI";
-    exports.PNG = {
-      validate(input) {
-        if (pngSignature === (0, utils_1.toUTF8String)(input, 1, 8)) {
-          let chunkName = (0, utils_1.toUTF8String)(input, 12, 16);
-          if (chunkName === pngFriedChunkName) {
-            chunkName = (0, utils_1.toUTF8String)(input, 28, 32);
-          }
-          if (chunkName !== pngImageHeaderChunkName) {
-            throw new TypeError("Invalid PNG");
-          }
-          return true;
-        }
-        return false;
-      },
-      calculate(input) {
-        if ((0, utils_1.toUTF8String)(input, 12, 16) === pngFriedChunkName) {
-          return {
-            height: (0, utils_1.readUInt32BE)(input, 36),
-            width: (0, utils_1.readUInt32BE)(input, 32)
-          };
-        }
-        return {
-          height: (0, utils_1.readUInt32BE)(input, 20),
-          width: (0, utils_1.readUInt32BE)(input, 16)
-        };
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/pnm.js
-var require_pnm = __commonJS({
-  "node_modules/image-size/dist/types/pnm.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.PNM = void 0;
-    var utils_1 = require_utils();
-    var PNMTypes = {
-      P1: "pbm/ascii",
-      P2: "pgm/ascii",
-      P3: "ppm/ascii",
-      P4: "pbm",
-      P5: "pgm",
-      P6: "ppm",
-      P7: "pam",
-      PF: "pfm"
-    };
-    var handlers2 = {
-      default: (lines) => {
-        let dimensions = [];
-        while (lines.length > 0) {
-          const line = lines.shift();
-          if (line[0] === "#") {
-            continue;
-          }
-          dimensions = line.split(" ");
-          break;
-        }
-        if (dimensions.length === 2) {
-          return {
-            height: parseInt(dimensions[1], 10),
-            width: parseInt(dimensions[0], 10)
-          };
-        } else {
-          throw new TypeError("Invalid PNM");
-        }
-      },
-      pam: (lines) => {
-        const size = {};
-        while (lines.length > 0) {
-          const line = lines.shift();
-          if (line.length > 16 || line.charCodeAt(0) > 128) {
-            continue;
-          }
-          const [key, value] = line.split(" ");
-          if (key && value) {
-            size[key.toLowerCase()] = parseInt(value, 10);
-          }
-          if (size.height && size.width) {
-            break;
-          }
-        }
-        if (size.height && size.width) {
-          return {
-            height: size.height,
-            width: size.width
-          };
-        } else {
-          throw new TypeError("Invalid PAM");
-        }
-      }
-    };
-    exports.PNM = {
-      validate: (input) => (0, utils_1.toUTF8String)(input, 0, 2) in PNMTypes,
-      calculate(input) {
-        const signature = (0, utils_1.toUTF8String)(input, 0, 2);
-        const type = PNMTypes[signature];
-        const lines = (0, utils_1.toUTF8String)(input, 3).split(/[\r\n]+/);
-        const handler = handlers2[type] || handlers2.default;
-        return handler(lines);
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/psd.js
-var require_psd = __commonJS({
-  "node_modules/image-size/dist/types/psd.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.PSD = void 0;
-    var utils_1 = require_utils();
-    exports.PSD = {
-      validate: (input) => (0, utils_1.toUTF8String)(input, 0, 4) === "8BPS",
-      calculate: (input) => ({
-        height: (0, utils_1.readUInt32BE)(input, 14),
-        width: (0, utils_1.readUInt32BE)(input, 18)
-      })
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/svg.js
-var require_svg = __commonJS({
-  "node_modules/image-size/dist/types/svg.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.SVG = void 0;
-    var utils_1 = require_utils();
-    var svgReg = /<svg\s([^>"']|"[^"]*"|'[^']*')*>/;
-    var extractorRegExps = {
-      height: /\sheight=(['"])([^%]+?)\1/,
-      root: svgReg,
-      viewbox: /\sviewBox=(['"])(.+?)\1/i,
-      width: /\swidth=(['"])([^%]+?)\1/
-    };
-    var INCH_CM = 2.54;
-    var units = {
-      in: 96,
-      cm: 96 / INCH_CM,
-      em: 16,
-      ex: 8,
-      m: 96 / INCH_CM * 100,
-      mm: 96 / INCH_CM / 10,
-      pc: 96 / 72 / 12,
-      pt: 96 / 72,
-      px: 1
-    };
-    var unitsReg = new RegExp(`^([0-9.]+(?:e\\d+)?)(${Object.keys(units).join("|")})?$`);
-    function parseLength(len) {
-      const m = unitsReg.exec(len);
-      if (!m) {
-        return void 0;
-      }
-      return Math.round(Number(m[1]) * (units[m[2]] || 1));
-    }
-    function parseViewbox(viewbox) {
-      const bounds = viewbox.split(" ");
-      return {
-        height: parseLength(bounds[3]),
-        width: parseLength(bounds[2])
-      };
-    }
-    function parseAttributes(root2) {
-      const width = root2.match(extractorRegExps.width);
-      const height = root2.match(extractorRegExps.height);
-      const viewbox = root2.match(extractorRegExps.viewbox);
-      return {
-        height: height && parseLength(height[2]),
-        viewbox: viewbox && parseViewbox(viewbox[2]),
-        width: width && parseLength(width[2])
-      };
-    }
-    function calculateByDimensions(attrs) {
-      return {
-        height: attrs.height,
-        width: attrs.width
-      };
-    }
-    function calculateByViewbox(attrs, viewbox) {
-      const ratio = viewbox.width / viewbox.height;
-      if (attrs.width) {
-        return {
-          height: Math.floor(attrs.width / ratio),
-          width: attrs.width
-        };
-      }
-      if (attrs.height) {
-        return {
-          height: attrs.height,
-          width: Math.floor(attrs.height * ratio)
-        };
-      }
-      return {
-        height: viewbox.height,
-        width: viewbox.width
-      };
-    }
-    exports.SVG = {
-      // Scan only the first kilo-byte to speed up the check on larger files
-      validate: (input) => svgReg.test((0, utils_1.toUTF8String)(input, 0, 1e3)),
-      calculate(input) {
-        const root2 = (0, utils_1.toUTF8String)(input).match(extractorRegExps.root);
-        if (root2) {
-          const attrs = parseAttributes(root2[0]);
-          if (attrs.width && attrs.height) {
-            return calculateByDimensions(attrs);
-          }
-          if (attrs.viewbox) {
-            return calculateByViewbox(attrs, attrs.viewbox);
-          }
-        }
-        throw new TypeError("Invalid SVG");
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/tga.js
-var require_tga = __commonJS({
-  "node_modules/image-size/dist/types/tga.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.TGA = void 0;
-    var utils_1 = require_utils();
-    exports.TGA = {
-      validate(input) {
-        return (0, utils_1.readUInt16LE)(input, 0) === 0 && (0, utils_1.readUInt16LE)(input, 4) === 0;
-      },
-      calculate(input) {
-        return {
-          height: (0, utils_1.readUInt16LE)(input, 14),
-          width: (0, utils_1.readUInt16LE)(input, 12)
-        };
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/tiff.js
-var require_tiff = __commonJS({
-  "node_modules/image-size/dist/types/tiff.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.TIFF = void 0;
-    var fs2 = __require("fs");
-    var utils_1 = require_utils();
-    function readIFD(input, filepath, isBigEndian) {
-      const ifdOffset = (0, utils_1.readUInt)(input, 32, 4, isBigEndian);
-      let bufferSize = 1024;
-      const fileSize = fs2.statSync(filepath).size;
-      if (ifdOffset + bufferSize > fileSize) {
-        bufferSize = fileSize - ifdOffset - 10;
-      }
-      const endBuffer = new Uint8Array(bufferSize);
-      const descriptor = fs2.openSync(filepath, "r");
-      fs2.readSync(descriptor, endBuffer, 0, bufferSize, ifdOffset);
-      fs2.closeSync(descriptor);
-      return endBuffer.slice(2);
-    }
-    function readValue(input, isBigEndian) {
-      const low = (0, utils_1.readUInt)(input, 16, 8, isBigEndian);
-      const high = (0, utils_1.readUInt)(input, 16, 10, isBigEndian);
-      return (high << 16) + low;
-    }
-    function nextTag(input) {
-      if (input.length > 24) {
-        return input.slice(12);
-      }
-    }
-    function extractTags(input, isBigEndian) {
-      const tags = {};
-      let temp = input;
-      while (temp && temp.length) {
-        const code2 = (0, utils_1.readUInt)(temp, 16, 0, isBigEndian);
-        const type = (0, utils_1.readUInt)(temp, 16, 2, isBigEndian);
-        const length = (0, utils_1.readUInt)(temp, 32, 4, isBigEndian);
-        if (code2 === 0) {
-          break;
-        } else {
-          if (length === 1 && (type === 3 || type === 4)) {
-            tags[code2] = readValue(temp, isBigEndian);
-          }
-          temp = nextTag(temp);
-        }
-      }
-      return tags;
-    }
-    function determineEndianness(input) {
-      const signature = (0, utils_1.toUTF8String)(input, 0, 2);
-      if ("II" === signature) {
-        return "LE";
-      } else if ("MM" === signature) {
-        return "BE";
-      }
-    }
-    var signatures = [
-      // '492049', // currently not supported
-      "49492a00",
-      // Little endian
-      "4d4d002a"
-      // Big Endian
-      // '4d4d002a', // BigTIFF > 4GB. currently not supported
-    ];
-    exports.TIFF = {
-      validate: (input) => signatures.includes((0, utils_1.toHexString)(input, 0, 4)),
-      calculate(input, filepath) {
-        if (!filepath) {
-          throw new TypeError("Tiff doesn't support buffer");
-        }
-        const isBigEndian = determineEndianness(input) === "BE";
-        const ifdBuffer = readIFD(input, filepath, isBigEndian);
-        const tags = extractTags(ifdBuffer, isBigEndian);
-        const width = tags[256];
-        const height = tags[257];
-        if (!width || !height) {
-          throw new TypeError("Invalid Tiff. Missing tags");
-        }
-        return { height, width };
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/webp.js
-var require_webp = __commonJS({
-  "node_modules/image-size/dist/types/webp.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.WEBP = void 0;
-    var utils_1 = require_utils();
-    function calculateExtended(input) {
-      return {
-        height: 1 + (0, utils_1.readUInt24LE)(input, 7),
-        width: 1 + (0, utils_1.readUInt24LE)(input, 4)
-      };
-    }
-    function calculateLossless(input) {
-      return {
-        height: 1 + ((input[4] & 15) << 10 | input[3] << 2 | (input[2] & 192) >> 6),
-        width: 1 + ((input[2] & 63) << 8 | input[1])
-      };
-    }
-    function calculateLossy(input) {
-      return {
-        height: (0, utils_1.readInt16LE)(input, 8) & 16383,
-        width: (0, utils_1.readInt16LE)(input, 6) & 16383
-      };
-    }
-    exports.WEBP = {
-      validate(input) {
-        const riffHeader = "RIFF" === (0, utils_1.toUTF8String)(input, 0, 4);
-        const webpHeader = "WEBP" === (0, utils_1.toUTF8String)(input, 8, 12);
-        const vp8Header = "VP8" === (0, utils_1.toUTF8String)(input, 12, 15);
-        return riffHeader && webpHeader && vp8Header;
-      },
-      calculate(input) {
-        const chunkHeader = (0, utils_1.toUTF8String)(input, 12, 16);
-        input = input.slice(20, 30);
-        if (chunkHeader === "VP8X") {
-          const extendedHeader = input[0];
-          const validStart = (extendedHeader & 192) === 0;
-          const validEnd = (extendedHeader & 1) === 0;
-          if (validStart && validEnd) {
-            return calculateExtended(input);
-          } else {
-            throw new TypeError("Invalid WebP");
-          }
-        }
-        if (chunkHeader === "VP8 " && input[0] !== 47) {
-          return calculateLossy(input);
-        }
-        const signature = (0, utils_1.toHexString)(input, 3, 6);
-        if (chunkHeader === "VP8L" && signature !== "9d012a") {
-          return calculateLossless(input);
-        }
-        throw new TypeError("Invalid WebP");
-      }
-    };
-  }
-});
-
-// node_modules/image-size/dist/types/index.js
-var require_types = __commonJS({
-  "node_modules/image-size/dist/types/index.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.typeHandlers = void 0;
-    var bmp_1 = require_bmp();
-    var cur_1 = require_cur();
-    var dds_1 = require_dds();
-    var gif_1 = require_gif();
-    var heif_1 = require_heif();
-    var icns_1 = require_icns();
-    var ico_1 = require_ico();
-    var j2c_1 = require_j2c();
-    var jp2_1 = require_jp2();
-    var jpg_1 = require_jpg();
-    var jxl_1 = require_jxl();
-    var jxl_stream_1 = require_jxl_stream();
-    var ktx_1 = require_ktx();
-    var png_1 = require_png();
-    var pnm_1 = require_pnm();
-    var psd_1 = require_psd();
-    var svg_1 = require_svg();
-    var tga_1 = require_tga();
-    var tiff_1 = require_tiff();
-    var webp_1 = require_webp();
-    exports.typeHandlers = {
-      bmp: bmp_1.BMP,
-      cur: cur_1.CUR,
-      dds: dds_1.DDS,
-      gif: gif_1.GIF,
-      heif: heif_1.HEIF,
-      icns: icns_1.ICNS,
-      ico: ico_1.ICO,
-      j2c: j2c_1.J2C,
-      jp2: jp2_1.JP2,
-      jpg: jpg_1.JPG,
-      jxl: jxl_1.JXL,
-      "jxl-stream": jxl_stream_1.JXLStream,
-      ktx: ktx_1.KTX,
-      png: png_1.PNG,
-      pnm: pnm_1.PNM,
-      psd: psd_1.PSD,
-      svg: svg_1.SVG,
-      tga: tga_1.TGA,
-      tiff: tiff_1.TIFF,
-      webp: webp_1.WEBP
-    };
-  }
-});
-
-// node_modules/image-size/dist/detector.js
-var require_detector = __commonJS({
-  "node_modules/image-size/dist/detector.js"(exports) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.detector = void 0;
-    var index_1 = require_types();
-    var keys2 = Object.keys(index_1.typeHandlers);
-    var firstBytes = {
-      56: "psd",
-      66: "bmp",
-      68: "dds",
-      71: "gif",
-      73: "tiff",
-      77: "tiff",
-      82: "webp",
-      105: "icns",
-      137: "png",
-      255: "jpg"
-    };
-    function detector(input) {
-      const byte = input[0];
-      if (byte in firstBytes) {
-        const type = firstBytes[byte];
-        if (type && index_1.typeHandlers[type].validate(input)) {
-          return type;
-        }
-      }
-      const finder = (key) => index_1.typeHandlers[key].validate(input);
-      return keys2.find(finder);
-    }
-    exports.detector = detector;
-  }
-});
-
-// node_modules/image-size/dist/index.js
-var require_dist = __commonJS({
-  "node_modules/image-size/dist/index.js"(exports, module) {
-    Object.defineProperty(exports, "__esModule", { value: true });
-    exports.types = exports.setConcurrency = exports.disableTypes = exports.disableFS = exports.imageSize = void 0;
-    var fs2 = __require("fs");
-    var path2 = __require("path");
-    var queue_1 = require_queue();
-    var index_1 = require_types();
-    var detector_1 = require_detector();
-    var MaxInputSize = 512 * 1024;
-    var queue = new queue_1.default({ concurrency: 100, autostart: true });
-    var globalOptions = {
-      disabledFS: false,
-      disabledTypes: []
-    };
-    function lookup(input, filepath) {
-      const type = (0, detector_1.detector)(input);
-      if (typeof type !== "undefined") {
-        if (globalOptions.disabledTypes.indexOf(type) > -1) {
-          throw new TypeError("disabled file type: " + type);
-        }
-        if (type in index_1.typeHandlers) {
-          const size = index_1.typeHandlers[type].calculate(input, filepath);
-          if (size !== void 0) {
-            size.type = size.type ?? type;
-            return size;
-          }
-        }
-      }
-      throw new TypeError("unsupported file type: " + type + " (file: " + filepath + ")");
-    }
-    async function readFileAsync(filepath) {
-      const handle = await fs2.promises.open(filepath, "r");
-      try {
-        const { size } = await handle.stat();
-        if (size <= 0) {
-          throw new Error("Empty file");
-        }
-        const inputSize = Math.min(size, MaxInputSize);
-        const input = new Uint8Array(inputSize);
-        await handle.read(input, 0, inputSize, 0);
-        return input;
-      } finally {
-        await handle.close();
-      }
-    }
-    function readFileSync(filepath) {
-      const descriptor = fs2.openSync(filepath, "r");
-      try {
-        const { size } = fs2.fstatSync(descriptor);
-        if (size <= 0) {
-          throw new Error("Empty file");
-        }
-        const inputSize = Math.min(size, MaxInputSize);
-        const input = new Uint8Array(inputSize);
-        fs2.readSync(descriptor, input, 0, inputSize, 0);
-        return input;
-      } finally {
-        fs2.closeSync(descriptor);
-      }
-    }
-    module.exports = exports = imageSize2;
-    exports.default = imageSize2;
-    function imageSize2(input, callback) {
-      if (input instanceof Uint8Array) {
-        return lookup(input);
-      }
-      if (typeof input !== "string" || globalOptions.disabledFS) {
-        throw new TypeError("invalid invocation. input should be a Uint8Array");
-      }
-      const filepath = path2.resolve(input);
-      if (typeof callback === "function") {
-        queue.push(() => readFileAsync(filepath).then((input2) => process.nextTick(callback, null, lookup(input2, filepath))).catch(callback));
-      } else {
-        const input2 = readFileSync(filepath);
-        return lookup(input2, filepath);
-      }
-    }
-    exports.imageSize = imageSize2;
-    var disableFS = (v) => {
-      globalOptions.disabledFS = v;
-    };
-    exports.disableFS = disableFS;
-    var disableTypes = (types) => {
-      globalOptions.disabledTypes = types;
-    };
-    exports.disableTypes = disableTypes;
-    var setConcurrency = (c) => {
-      queue.concurrency = c;
-    };
-    exports.setConcurrency = setConcurrency;
-    exports.types = Object.keys(index_1.typeHandlers);
-  }
-});
 
 // node_modules/unist-util-is/lib/index.js
 var convert = (
@@ -11028,7 +9570,7 @@ function createState(tree, options) {
   const definitionById = /* @__PURE__ */ new Map();
   const footnoteById = /* @__PURE__ */ new Map();
   const footnoteCounts = /* @__PURE__ */ new Map();
-  const handlers2 = { ...handlers, ...settings.handlers };
+  const handlers3 = { ...handlers, ...settings.handlers };
   const state = {
     all: all2,
     applyData,
@@ -11036,7 +9578,7 @@ function createState(tree, options) {
     footnoteById,
     footnoteCounts,
     footnoteOrder: [],
-    handlers: handlers2,
+    handlers: handlers3,
     one: one2,
     options: settings,
     patch,
@@ -11192,8 +9734,1280 @@ var remarkFigureCaption = () => {
   };
 };
 
-// src/index.ts
-var import_image_size = __toESM(require_dist());
+// node_modules/image-size/dist/esm/types/bmp.js
+var BMP = {
+  validate: (view) => view.is(0, "BM"),
+  calculate: (view) => ({
+    height: Math.abs(view.i32le(22)),
+    width: view.u32le(18)
+  })
+};
+
+// node_modules/image-size/dist/esm/types/ico.js
+var TYPE_ICON = 1;
+var SIZE_HEADER = 2 + 2 + 2;
+var SIZE_IMAGE_ENTRY = 1 + 1 + 1 + 1 + 2 + 2 + 4 + 4;
+function getSizeFromOffset(view, offset) {
+  const value = view.u8(offset);
+  return value === 0 ? 256 : value;
+}
+function getImageSize(view, imageIndex) {
+  const offset = SIZE_HEADER + imageIndex * SIZE_IMAGE_ENTRY;
+  return {
+    height: getSizeFromOffset(view, offset + 1),
+    width: getSizeFromOffset(view, offset)
+  };
+}
+var ICO = {
+  validate(view) {
+    const reserved = view.u16le(0);
+    const imageCount = view.u16le(4);
+    if (reserved !== 0 || imageCount === 0)
+      return false;
+    const imageType = view.u16le(2);
+    return imageType === TYPE_ICON;
+  },
+  calculate(view) {
+    const nbImages = view.u16le(4);
+    if (SIZE_HEADER + nbImages * SIZE_IMAGE_ENTRY > view.byteLength) {
+      throw new TypeError("Invalid ICO");
+    }
+    const imageSize2 = getImageSize(view, 0);
+    if (nbImages === 1)
+      return imageSize2;
+    const images = [];
+    for (let imageIndex = 0; imageIndex < nbImages; imageIndex += 1) {
+      images.push(getImageSize(view, imageIndex));
+    }
+    return {
+      width: imageSize2.width,
+      height: imageSize2.height,
+      images
+    };
+  }
+};
+
+// node_modules/image-size/dist/esm/types/cur.js
+var TYPE_CURSOR = 2;
+var CUR = {
+  validate(view) {
+    const reserved = view.u16le(0);
+    const imageCount = view.u16le(4);
+    if (reserved !== 0 || imageCount === 0)
+      return false;
+    const imageType = view.u16le(2);
+    return imageType === TYPE_CURSOR;
+  },
+  calculate: (view) => ICO.calculate(view)
+};
+
+// node_modules/image-size/dist/esm/types/dds.js
+var DDS = {
+  validate: (view) => view.u32le(0) === 542327876,
+  calculate: (view) => ({
+    height: view.u32le(12),
+    width: view.u32le(16)
+  })
+};
+
+// node_modules/image-size/dist/esm/types/gif.js
+var GIF = {
+  validate: (view) => view.is(0, "GIF8") && (view.u8(4) === 55 || view.u8(4) === 57) && view.u8(5) === 97,
+  calculate: (view) => ({
+    height: view.u16le(8),
+    width: view.u16le(6)
+  })
+};
+
+// node_modules/image-size/dist/esm/types/utils.js
+var BOX_HEADER_SIZE = 8;
+var fourCC = (text4) => text4.charCodeAt(0) << 24 | text4.charCodeAt(1) << 16 | text4.charCodeAt(2) << 8 | text4.charCodeAt(3);
+function readBox(view, offset, boxCode) {
+  if (view.byteLength - offset < BOX_HEADER_SIZE)
+    return void 0;
+  const boxSize = view.u32be(offset);
+  if (view.byteLength - offset < boxSize)
+    return void 0;
+  return {
+    offset,
+    size: boxSize,
+    matches: view.u32be(offset + 4) === boxCode
+  };
+}
+function findBox(view, boxName, startOffset) {
+  const boxCode = fourCC(boxName);
+  let currentOffset = startOffset;
+  while (currentOffset < view.byteLength) {
+    if (view.byteLength - currentOffset < 4)
+      break;
+    if (view.u32be(currentOffset) < BOX_HEADER_SIZE) {
+      currentOffset += BOX_HEADER_SIZE;
+      continue;
+    }
+    const box = readBox(view, currentOffset, boxCode);
+    if (!box)
+      break;
+    if (box.matches) {
+      return { name: boxName, offset: box.offset, size: box.size };
+    }
+    currentOffset += box.size;
+  }
+  return void 0;
+}
+
+// node_modules/image-size/dist/esm/types/heif.js
+var brandMap = {
+  avif: "avif",
+  avis: "avif",
+  mif1: "heif",
+  msf1: "heif",
+  heic: "heic",
+  heix: "heic",
+  hevc: "heic",
+  hevx: "heic"
+};
+var BRAND_CODES = new Map(Object.keys(brandMap).map((brand) => [fourCC(brand), brand]));
+var applyClap = (view, clapBox, maxWidth, maxHeight) => {
+  if (clapBox.size < 40)
+    return void 0;
+  const widthN = view.u32be(clapBox.offset + 8);
+  const widthD = view.u32be(clapBox.offset + 12);
+  const heightN = view.u32be(clapBox.offset + 16);
+  const heightD = view.u32be(clapBox.offset + 20);
+  if (widthD === 0 || heightD === 0)
+    return void 0;
+  const width = Math.round(widthN / widthD);
+  const height = Math.round(heightN / heightD);
+  if (width <= 0 || height <= 0)
+    return void 0;
+  if (width > maxWidth || height > maxHeight)
+    return void 0;
+  return { width, height };
+};
+var toOrientation = (irot, imir) => {
+  const rotation = irot ?? 0;
+  if (imir === void 0) {
+    return [1, 8, 3, 6][rotation];
+  }
+  if (imir === 0) {
+    return [2, 5, 4, 7][rotation];
+  }
+  return [4, 7, 2, 5][rotation];
+};
+var findAssociated = (associations, byIndex) => {
+  if (!byIndex)
+    return void 0;
+  for (const index2 of associations) {
+    const value = byIndex.get(index2);
+    if (value !== void 0)
+      return value;
+  }
+  return void 0;
+};
+var readItemAssociations = (view, metaBox, iprpBox, ipcoBox) => {
+  if (!metaBox || !iprpBox)
+    return void 0;
+  const ipmaBox = findBox(view, "ipma", ipcoBox.offset + ipcoBox.size);
+  if (!ipmaBox)
+    return void 0;
+  if (ipmaBox.offset + ipmaBox.size > iprpBox.offset + iprpBox.size) {
+    return void 0;
+  }
+  const flags = view.u8(ipmaBox.offset + 11);
+  const entries = view.u32be(ipmaBox.offset + 12);
+  let offset = ipmaBox.offset + 16;
+  const byItem = /* @__PURE__ */ new Map();
+  for (let i = 0; i < entries && offset < view.byteLength; i++) {
+    if (offset + 2 > view.byteLength)
+      return void 0;
+    const id = flags & 1 ? view.u32be(offset) : view.u16be(offset);
+    offset += flags & 1 ? 4 : 2;
+    if (offset + 1 > view.byteLength)
+      return void 0;
+    const count = view.u8(offset);
+    offset += 1;
+    const associations = [];
+    for (let j = 0; j < count && offset < view.byteLength; j++) {
+      if (flags & 1) {
+        if (offset + 2 > view.byteLength)
+          return void 0;
+        associations.push(view.u16be(offset) & 32767);
+        offset += 2;
+      } else {
+        associations.push(view.u8(offset) & 127);
+        offset += 1;
+      }
+    }
+    byItem.set(id, associations);
+  }
+  return byItem;
+};
+var findAssociationsForProperty = (byItem, propertyIndex) => {
+  if (!byItem)
+    return void 0;
+  for (const associations of byItem.values()) {
+    if (associations.includes(propertyIndex))
+      return associations;
+  }
+  return void 0;
+};
+var collectClapBoxes = (view, start, end) => {
+  const claps = [];
+  let offset = start;
+  while (offset + 8 <= end) {
+    const size = view.u32be(offset);
+    if (size < 8 || offset + size > end)
+      break;
+    if (view.is(offset + 4, "clap")) {
+      claps.push({ offset, size });
+    }
+    offset += size;
+  }
+  return claps;
+};
+var HEIF = {
+  validate(view) {
+    if (!view.is(4, "ftyp"))
+      return false;
+    const ftypBox = findBox(view, "ftyp", 0);
+    if (!ftypBox)
+      return false;
+    return BRAND_CODES.has(view.u32be(ftypBox.offset + 8));
+  },
+  calculate(view) {
+    const metaBox = findBox(view, "meta", 0);
+    const iprpBox = metaBox && findBox(view, "iprp", metaBox.offset + 12);
+    const ipcoBox = iprpBox && findBox(view, "ipco", iprpBox.offset + 8);
+    if (!ipcoBox) {
+      throw new TypeError("Invalid HEIF, no ipco box found");
+    }
+    const type = BRAND_CODES.get(view.u32be(8));
+    const images = [];
+    const rawSizes = [];
+    const ispeIndices = [];
+    const clapByIndex = /* @__PURE__ */ new Map();
+    let orientation = 1;
+    let offset = ipcoBox.offset + 8;
+    const end = ipcoBox.offset + ipcoBox.size;
+    const clapBoxes = collectClapBoxes(view, offset, end);
+    let pendingIrot;
+    let pendingImir;
+    let irotByIndex;
+    let imirByIndex;
+    let propertyIndex = 1;
+    while (offset + 8 <= end) {
+      const size = view.u32be(offset);
+      if (size < 8 || offset + size > end)
+        break;
+      if (view.is(offset + 4, "ispe")) {
+        if (size < 20) {
+          throw new TypeError("Invalid HEIF");
+        }
+        const rawWidth = view.u32be(offset + 12);
+        const rawHeight = view.u32be(offset + 16);
+        const nextIspeBox = findBox(view, "ispe", offset + size);
+        const clapLimit = Math.min(end, nextIspeBox?.offset ?? end);
+        const clapBox = clapBoxes.find((clap) => clap.offset >= offset + size && clap.offset < clapLimit);
+        const clapped = clapBox ? applyClap(view, clapBox, rawWidth, rawHeight) : void 0;
+        orientation = toOrientation(pendingIrot, pendingImir);
+        const raw = { height: rawHeight, width: rawWidth };
+        images.push(clapped ?? raw);
+        rawSizes.push(raw);
+        ispeIndices.push(propertyIndex);
+        pendingIrot = void 0;
+        pendingImir = void 0;
+      } else if (view.is(offset + 4, "clap")) {
+        clapByIndex.set(propertyIndex, { offset, size });
+      } else if (view.is(offset + 4, "irot")) {
+        const angle = view.u8(offset + 8) & 3;
+        pendingIrot = angle;
+        if (!irotByIndex)
+          irotByIndex = /* @__PURE__ */ new Map();
+        irotByIndex.set(propertyIndex, angle);
+      } else if (view.is(offset + 4, "imir")) {
+        const axis = view.u8(offset + 8) & 1;
+        pendingImir = axis;
+        if (!imirByIndex)
+          imirByIndex = /* @__PURE__ */ new Map();
+        imirByIndex.set(propertyIndex, axis);
+      }
+      propertyIndex++;
+      offset += size;
+    }
+    const itemAssociations = readItemAssociations(view, metaBox, iprpBox, ipcoBox);
+    const pitmBox = metaBox && findBox(view, "pitm", metaBox.offset + 12);
+    const primaryItemId = pitmBox ? view.u8(pitmBox.offset + 8) === 0 ? view.u16be(pitmBox.offset + 12) : view.u32be(pitmBox.offset + 12) : void 0;
+    const primaryAssociations = primaryItemId !== void 0 ? itemAssociations?.get(primaryItemId) : void 0;
+    if (itemAssociations) {
+      for (let i = 0; i < images.length; i++) {
+        const associations = findAssociationsForProperty(itemAssociations, ispeIndices[i]);
+        if (!associations)
+          continue;
+        const clapBox = findAssociated(associations, clapByIndex);
+        const raw = rawSizes[i];
+        images[i] = clapBox ? applyClap(view, clapBox, raw.width, raw.height) ?? raw : raw;
+      }
+    }
+    if (primaryAssociations) {
+      const irot = findAssociated(primaryAssociations, irotByIndex);
+      const imir = findAssociated(primaryAssociations, imirByIndex);
+      if (irot !== void 0 || imir !== void 0) {
+        orientation = toOrientation(irot, imir);
+      }
+    }
+    if (images.length === 0) {
+      throw new TypeError("Invalid HEIF, no sizes found");
+    }
+    return {
+      width: images[0].width,
+      height: images[0].height,
+      orientation,
+      type,
+      ...images.length > 1 ? { images } : {}
+    };
+  }
+};
+
+// node_modules/image-size/dist/esm/types/icns.js
+var SIZE_HEADER2 = 4 + 4;
+var FILE_LENGTH_OFFSET = 4;
+var ENTRY_LENGTH_OFFSET = 4;
+var ICON_TYPE_SIZE = {
+  ICON: 32,
+  "ICN#": 32,
+  "icm#": 16,
+  icm4: 16,
+  icm8: 16,
+  ic04: 16,
+  ic05: 32,
+  "ics#": 16,
+  ics4: 16,
+  ics8: 16,
+  is32: 16,
+  s8mk: 16,
+  icp4: 16,
+  icl4: 32,
+  icl8: 32,
+  il32: 32,
+  l8mk: 32,
+  icp5: 32,
+  ic11: 32,
+  "ich#": 48,
+  ich4: 48,
+  ich8: 48,
+  ih32: 48,
+  h8mk: 48,
+  icp6: 64,
+  ic12: 32,
+  it32: 128,
+  t8mk: 128,
+  ic07: 128,
+  ic08: 256,
+  ic13: 256,
+  ic09: 512,
+  ic14: 512,
+  ic10: 1024
+};
+var ICON_TYPES = new Map(Object.entries(ICON_TYPE_SIZE).map(([type, size]) => [
+  fourCC(type),
+  { size, type }
+]));
+var ICNS = {
+  validate: (view) => view.is(0, "icns"),
+  calculate(view) {
+    const fileLength = view.u32be(FILE_LENGTH_OFFSET);
+    let imageOffset = SIZE_HEADER2;
+    const images = [];
+    while (imageOffset < fileLength && imageOffset < view.byteLength) {
+      const imageLengthOffset = imageOffset + ENTRY_LENGTH_OFFSET;
+      if (imageLengthOffset + 4 > view.byteLength) {
+        throw new TypeError("Invalid ICNS");
+      }
+      const entryLength = view.u32be(imageLengthOffset);
+      if (entryLength < 8) {
+        throw new TypeError("Invalid ICNS");
+      }
+      const icon = ICON_TYPES.get(view.u32be(imageOffset));
+      if (icon === void 0) {
+        throw new TypeError("Invalid ICNS, unsupported icon type");
+      }
+      images.push({ width: icon.size, height: icon.size, type: icon.type });
+      imageOffset += entryLength;
+    }
+    if (images.length === 0) {
+      throw new TypeError("Invalid ICNS, no sizes found");
+    }
+    return {
+      width: images[0].width,
+      height: images[0].height,
+      ...images.length > 1 ? { images } : {}
+    };
+  }
+};
+
+// node_modules/image-size/dist/esm/types/j2c.js
+var J2C = {
+  validate: (view) => view.u32be(0) === 4283432785,
+  calculate: (view) => ({
+    height: view.u32be(12),
+    width: view.u32be(8)
+  })
+};
+
+// node_modules/image-size/dist/esm/types/jp2.js
+var JP2 = {
+  validate(view) {
+    if (!view.is(4, "jP  "))
+      return false;
+    const ftypBox = findBox(view, "ftyp", 0);
+    if (!ftypBox)
+      return false;
+    return view.is(ftypBox.offset + 8, "jp2 ");
+  },
+  calculate(view) {
+    const jp2hBox = findBox(view, "jp2h", 0);
+    const ihdrBox = jp2hBox && findBox(view, "ihdr", jp2hBox.offset + 8);
+    if (ihdrBox) {
+      return {
+        height: view.u32be(ihdrBox.offset + 8),
+        width: view.u32be(ihdrBox.offset + 12)
+      };
+    }
+    throw new TypeError("Unsupported JPEG 2000 format");
+  }
+};
+
+// node_modules/image-size/dist/esm/types/exif.js
+var EXIF_TAG = {
+  ORIENTATION: 274
+};
+var EXIF_TYPE = {
+  SHORT: 3,
+  LONG: 4};
+var readExif = (view, offset = 0, wanted = Object.values(EXIF_TAG)) => {
+  const le = view.is(offset, "II");
+  if (!le && !view.is(offset, "MM"))
+    return void 0;
+  if (offset + 8 > view.byteLength)
+    return void 0;
+  const ifdOffset = view.getUint32(offset + 4, le);
+  if (offset + ifdOffset + 2 > view.byteLength)
+    return void 0;
+  const entryCount = view.getUint16(offset + ifdOffset, le);
+  const firstEntry = offset + ifdOffset + 2;
+  if (firstEntry + entryCount * 12 > view.byteLength)
+    return void 0;
+  const tags = {};
+  for (let i = 0; i < entryCount; i++) {
+    const entry = firstEntry + i * 12;
+    const tag = view.getUint16(entry, le);
+    if (!wanted.includes(tag))
+      continue;
+    const type = view.getUint16(entry + 2, le);
+    if (type !== EXIF_TYPE.SHORT && type !== EXIF_TYPE.LONG)
+      continue;
+    if (view.getUint32(entry + 4, le) !== 1)
+      continue;
+    const read = type === EXIF_TYPE.SHORT ? view.getUint16(entry + 8, le) : view.getUint32(entry + 8, le);
+    tags[tag] = read;
+  }
+  return { byteOrder: le ? "little-endian" : "big-endian", tags };
+};
+var readExifOrientation = (view, offset = 0) => readExif(view, offset)?.tags[EXIF_TAG.ORIENTATION];
+
+// node_modules/image-size/dist/esm/types/view.js
+var decoder = new TextDecoder();
+var View = class _View extends DataView {
+  static from(input) {
+    return new _View(input.buffer, input.byteOffset, input.length);
+  }
+  bytes() {
+    return new Uint8Array(this.buffer, this.byteOffset, this.byteLength);
+  }
+  utf8(start = 0, end = this.byteLength) {
+    const from = Math.max(0, Math.min(start, this.byteLength));
+    const length = Math.max(0, Math.min(end, this.byteLength) - from);
+    return decoder.decode(new DataView(this.buffer, this.byteOffset + from, length));
+  }
+  hex(start = 0, end = this.byteLength) {
+    let out = "";
+    for (let i = start; i < Math.min(end, this.byteLength); i++) {
+      out += this.getUint8(i).toString(16).padStart(2, "0");
+    }
+    return out;
+  }
+  is(offset, text4) {
+    if (offset < 0 || offset + text4.length > this.byteLength)
+      return false;
+    for (let i = 0; i < text4.length; i++) {
+      if (this.getUint8(offset + i) !== text4.charCodeAt(i))
+        return false;
+    }
+    return true;
+  }
+  u8(offset) {
+    return this.getUint8(offset);
+  }
+  i16le(offset) {
+    return this.getInt16(offset, true);
+  }
+  u16be(offset) {
+    return this.getUint16(offset, false);
+  }
+  u16le(offset) {
+    return this.getUint16(offset, true);
+  }
+  u24le(offset) {
+    return this.getUint16(offset, true) + (this.getUint8(offset + 2) << 16);
+  }
+  i32le(offset) {
+    return this.getInt32(offset, true);
+  }
+  u32be(offset) {
+    return this.getUint32(offset, false);
+  }
+  u32le(offset) {
+    return this.getUint32(offset, true);
+  }
+  u64be(offset) {
+    return this.getBigUint64(offset, false);
+  }
+  u64le(offset) {
+    return this.getBigUint64(offset, true);
+  }
+};
+
+// node_modules/image-size/dist/esm/types/jpg.js
+var EXIF_MARKER = "Exif";
+var APP1_DATA_SIZE_BYTES = 2;
+var EXIF_HEADER_BYTES = 6;
+var BIG_ENDIAN_BYTE_ALIGN = 19789;
+var LITTLE_ENDIAN_BYTE_ALIGN = 18761;
+function validateExifBlock(view, blockOffset, blockLength) {
+  const exifBlock = new View(view.buffer, view.byteOffset + blockOffset + APP1_DATA_SIZE_BYTES, blockLength - APP1_DATA_SIZE_BYTES);
+  const byteAlign = exifBlock.u16be(EXIF_HEADER_BYTES);
+  const isBigEndian = byteAlign === BIG_ENDIAN_BYTE_ALIGN;
+  const isLittleEndian = byteAlign === LITTLE_ENDIAN_BYTE_ALIGN;
+  if (isBigEndian || isLittleEndian) {
+    return readExifOrientation(exifBlock, EXIF_HEADER_BYTES);
+  }
+}
+var JPG = {
+  validate: (view) => view.u16be(0) === 65496,
+  calculate(view) {
+    const firstMarker = view.byteLength >= 10 && view.u8(2) === 255 ? view.u8(3) : void 0;
+    if (firstMarker === 192 || firstMarker === 193 || firstMarker === 194) {
+      return { height: view.u16be(7), width: view.u16be(9) };
+    }
+    let offset = 4;
+    let orientation;
+    let next;
+    while (offset < view.byteLength) {
+      const blockLength = view.u16be(offset);
+      if (offset + blockLength > view.byteLength) {
+        throw new TypeError("Invalid JPG, exceeded buffer limits");
+      }
+      if (offset + blockLength + 9 > view.byteLength) {
+        throw new TypeError("Invalid JPG, no size found");
+      }
+      if (view.u8(offset + blockLength) !== 255) {
+        offset += 1;
+        continue;
+      }
+      if (view.is(offset + 2, EXIF_MARKER)) {
+        orientation = validateExifBlock(view, offset, blockLength);
+      }
+      next = view.u8(offset + blockLength + 1);
+      if (next === 192 || next === 193 || next === 194) {
+        const height = view.u16be(offset + blockLength + 5);
+        const width = view.u16be(offset + blockLength + 7);
+        if (!orientation) {
+          return { height, width };
+        }
+        return {
+          height,
+          orientation,
+          width
+        };
+      }
+      offset += blockLength + 2;
+    }
+    throw new TypeError("Invalid JPG, no size found");
+  }
+};
+
+// node_modules/image-size/dist/esm/utils/bit-reader.js
+var BitReader = class {
+  input;
+  endianness;
+  byteOffset = 2;
+  bitOffset = 0;
+  constructor(input, endianness) {
+    this.input = input;
+    this.endianness = endianness;
+  }
+  getBits(length = 1) {
+    let result = 0;
+    let bitsRead = 0;
+    while (bitsRead < length) {
+      if (this.byteOffset >= this.input.length) {
+        throw new Error("Reached end of input");
+      }
+      const currentByte = this.input[this.byteOffset];
+      const bitsLeft = 8 - this.bitOffset;
+      const bitsToRead = Math.min(length - bitsRead, bitsLeft);
+      if (this.endianness === "little-endian") {
+        const mask = (1 << bitsToRead) - 1;
+        const bits = currentByte >> this.bitOffset & mask;
+        result |= bits << bitsRead;
+      } else {
+        const mask = (1 << bitsToRead) - 1 << 8 - this.bitOffset - bitsToRead;
+        const bits = (currentByte & mask) >> 8 - this.bitOffset - bitsToRead;
+        result = result << bitsToRead | bits;
+      }
+      bitsRead += bitsToRead;
+      this.bitOffset += bitsToRead;
+      if (this.bitOffset === 8) {
+        this.byteOffset++;
+        this.bitOffset = 0;
+      }
+    }
+    return result;
+  }
+};
+
+// node_modules/image-size/dist/esm/types/jxl-stream.js
+function calculateImageDimension(reader, isSmallImage) {
+  if (isSmallImage) {
+    return 8 * (1 + reader.getBits(5));
+  }
+  const sizeClass = reader.getBits(2);
+  const extraBits = [9, 13, 18, 30][sizeClass];
+  return 1 + reader.getBits(extraBits);
+}
+function calculateImageWidth(reader, isSmallImage, widthMode, height) {
+  if (isSmallImage && widthMode === 0) {
+    return 8 * (1 + reader.getBits(5));
+  }
+  if (widthMode === 0) {
+    return calculateImageDimension(reader, false);
+  }
+  const aspectRatios = [1, 1.2, 4 / 3, 1.5, 16 / 9, 5 / 4, 2];
+  return Math.floor(height * aspectRatios[widthMode - 1]);
+}
+var JXLStream = {
+  validate: (view) => view.u8(0) === 255 && view.u8(1) === 10,
+  calculate(view) {
+    const reader = new BitReader(view.bytes(), "little-endian");
+    const isSmallImage = reader.getBits(1) === 1;
+    const height = calculateImageDimension(reader, isSmallImage);
+    const widthMode = reader.getBits(3);
+    const width = calculateImageWidth(reader, isSmallImage, widthMode, height);
+    return { width, height };
+  }
+};
+
+// node_modules/image-size/dist/esm/types/jxl.js
+function copyRange(view, start, end) {
+  return new Uint8Array(view.buffer.slice(view.byteOffset + start, view.byteOffset + end));
+}
+function extractCodestream(view) {
+  const jxlcBox = findBox(view, "jxlc", 0);
+  if (jxlcBox) {
+    return copyRange(view, jxlcBox.offset + 8, jxlcBox.offset + jxlcBox.size);
+  }
+  return extractPartialCodestream(view);
+}
+var CODESTREAM_PREFIX = 16;
+function extractPartialCodestream(view) {
+  let codestream;
+  let position3 = 0;
+  let offset = 0;
+  while (offset < view.byteLength) {
+    const jxlpBox = findBox(view, "jxlp", offset);
+    if (!jxlpBox)
+      break;
+    if (jxlpBox.size < 12) {
+      throw new TypeError("Invalid JXL");
+    }
+    codestream ??= new Uint8Array(CODESTREAM_PREFIX);
+    const byteCount = Math.min(jxlpBox.size - 12, codestream.length - position3);
+    codestream.set(new Uint8Array(view.buffer, view.byteOffset + jxlpBox.offset + 12, byteCount), position3);
+    position3 += byteCount;
+    if (position3 === CODESTREAM_PREFIX)
+      break;
+    offset = jxlpBox.offset + jxlpBox.size;
+  }
+  if (!codestream)
+    return void 0;
+  return codestream.subarray(0, position3);
+}
+var JXL = {
+  validate(view) {
+    if (!view.is(4, "JXL "))
+      return false;
+    const ftypBox = findBox(view, "ftyp", 0);
+    if (!ftypBox)
+      return false;
+    return view.is(ftypBox.offset + 8, "jxl ");
+  },
+  calculate(view) {
+    const codestream = extractCodestream(view);
+    if (codestream)
+      return JXLStream.calculate(View.from(codestream));
+    throw new TypeError("Invalid JXL");
+  }
+};
+
+// node_modules/image-size/dist/esm/types/jxr.js
+var TAG = {
+  WIDTH: 48256,
+  HEIGHT: 48257
+};
+var IFD_ENTRY_SIZE = 12;
+var JXR = {
+  validate: (view) => view.u32be(0) === 1229569025,
+  calculate(view) {
+    const ifdOffset = view.u32le(4);
+    const entryCount = view.u16le(ifdOffset);
+    let width = 0;
+    let height = 0;
+    for (let i = 0; i < entryCount; i++) {
+      const entry = ifdOffset + 2 + i * IFD_ENTRY_SIZE;
+      const tag = view.u16le(entry);
+      if (tag === TAG.WIDTH) {
+        width = view.u32le(entry + 8);
+      } else if (tag === TAG.HEIGHT) {
+        height = view.u32le(entry + 8);
+      }
+    }
+    return { width, height };
+  }
+};
+
+// node_modules/image-size/dist/esm/types/ktx.js
+var KTX = {
+  validate: (view) => view.is(1, "KTX 11") || view.is(1, "KTX 20"),
+  calculate: (view) => {
+    const type = view.u8(5) === 49 ? "ktx" : "ktx2";
+    const offset = type === "ktx" ? 36 : 20;
+    return {
+      height: view.u32le(offset + 4),
+      width: view.u32le(offset),
+      type
+    };
+  }
+};
+
+// node_modules/image-size/dist/esm/types/png.js
+var pngSignature = "PNG\r\n\n";
+var pngImageHeaderChunkName = "IHDR";
+var pngExifChunkName = "eXIf";
+var pngFriedChunkName = "CgBI";
+function findExifChunk(view) {
+  let offset = 8;
+  while (offset + 8 < view.byteLength) {
+    const length = view.u32be(offset);
+    if (view.is(offset + 4, pngExifChunkName)) {
+      return offset + 8;
+    }
+    if (view.is(offset + 4, "IDAT") || view.is(offset + 4, "IEND")) {
+      return void 0;
+    }
+    offset += 12 + length;
+  }
+  return void 0;
+}
+var PNG = {
+  validate(view) {
+    if (view.is(1, pngSignature)) {
+      const validChunkName = view.is(12, pngFriedChunkName) ? view.is(28, pngImageHeaderChunkName) : view.is(12, pngImageHeaderChunkName);
+      if (!validChunkName) {
+        throw new TypeError("Invalid PNG");
+      }
+      return true;
+    }
+    return false;
+  },
+  calculate(view) {
+    if (view.is(12, pngFriedChunkName)) {
+      return {
+        height: view.u32be(36),
+        width: view.u32be(32)
+      };
+    }
+    const exifChunkOffset = findExifChunk(view);
+    const orientation = exifChunkOffset ? readExifOrientation(view, exifChunkOffset) : void 0;
+    return {
+      height: view.u32be(20),
+      ...orientation ? { orientation } : {},
+      width: view.u32be(16)
+    };
+  }
+};
+
+// node_modules/image-size/dist/esm/types/pnm.js
+var PNMTypes = {
+  P1: "pbm/ascii",
+  P2: "pgm/ascii",
+  P3: "ppm/ascii",
+  P4: "pbm",
+  P5: "pgm",
+  P6: "ppm",
+  P7: "pam",
+  PF: "pfm"
+};
+var PNM_CODES = new Map(Object.entries(PNMTypes).map(([signature, type]) => [
+  signature.charCodeAt(0) * 256 + signature.charCodeAt(1),
+  type
+]));
+var signatureAt = (view) => view.byteLength < 2 ? -1 : view.u8(0) * 256 + view.u8(1);
+var PAM_LINE_LIMIT = 16;
+var isWhitespace = (byte) => byte === 32 || byte === 9 || byte === 10 || byte === 13;
+var isEndOfLine = (byte) => byte === 10 || byte === 13;
+var handlers2 = {
+  default: (view) => {
+    const tokens = [];
+    let token = "";
+    let inComment = false;
+    for (let i = 2; i < view.byteLength && tokens.length < 2; i++) {
+      const byte = view.u8(i);
+      if (inComment) {
+        inComment = !isEndOfLine(byte);
+      } else if (byte === 35) {
+        inComment = true;
+      } else if (isWhitespace(byte)) {
+        if (token) {
+          tokens.push(token);
+          token = "";
+        }
+      } else {
+        token += String.fromCharCode(byte);
+      }
+    }
+    if (token && tokens.length < 2)
+      tokens.push(token);
+    if (tokens.length < 2) {
+      throw new TypeError("Invalid PNM");
+    }
+    return {
+      width: Number.parseInt(tokens[0], 10),
+      height: Number.parseInt(tokens[1], 10)
+    };
+  },
+  pam: (view) => {
+    const size = {};
+    let line = "";
+    let skipLine = false;
+    for (let i = 0; i < view.byteLength && !(size.height && size.width); i++) {
+      const byte = view.u8(i);
+      if (!isEndOfLine(byte)) {
+        if (line.length < PAM_LINE_LIMIT) {
+          line += String.fromCharCode(byte);
+        } else {
+          skipLine = true;
+        }
+        continue;
+      }
+      if (line && !skipLine) {
+        const [key, value] = line.split(" ");
+        if (key && value) {
+          size[key.toLowerCase()] = Number.parseInt(value, 10);
+        }
+      }
+      line = "";
+      skipLine = false;
+    }
+    if (size.height && size.width) {
+      return {
+        height: size.height,
+        width: size.width
+      };
+    }
+    throw new TypeError("Invalid PAM");
+  }
+};
+var PNM = {
+  validate: (view) => PNM_CODES.has(signatureAt(view)),
+  calculate(view) {
+    const type = PNM_CODES.get(signatureAt(view));
+    const handler = type && handlers2[type] || handlers2.default;
+    return handler(view);
+  }
+};
+
+// node_modules/image-size/dist/esm/types/psd.js
+var PSD = {
+  validate: (view) => view.is(0, "8BPS"),
+  calculate: (view) => ({
+    height: view.u32be(14),
+    width: view.u32be(18)
+  })
+};
+
+// node_modules/image-size/dist/esm/types/svg.js
+var svgReg = /<svg\s([^>"']|"[^"]*"|'[^']*')*>/;
+var extractorRegExps = {
+  height: /\sheight=(['"])([^%]+?)\1/,
+  root: svgReg,
+  viewbox: /\sviewBox=(['"])(.+?)\1/i,
+  width: /\swidth=(['"])([^%]+?)\1/
+};
+var INCH_CM = 2.54;
+var units = {
+  in: 96,
+  cm: 96 / INCH_CM,
+  em: 16,
+  ex: 8,
+  m: 96 / INCH_CM * 100,
+  mm: 96 / INCH_CM / 10,
+  pc: 96 / 72 / 12,
+  pt: 96 / 72,
+  px: 1
+};
+var unitsReg = new RegExp(`^([0-9.]+(?:e\\d+)?)(${Object.keys(units).join("|")})?$`);
+function parseLength(len) {
+  const m = unitsReg.exec(len);
+  if (!m) {
+    return void 0;
+  }
+  const value = Number(m[1]) * (units[m[2]] || 1);
+  return Number.isFinite(value) ? Math.round(value) : void 0;
+}
+function parseViewbox(viewbox) {
+  const bounds = viewbox.trim().split(/[\s,]+/);
+  return {
+    height: parseLength(bounds[3]),
+    width: parseLength(bounds[2])
+  };
+}
+function parseAttributes(root2) {
+  const width = root2.match(extractorRegExps.width);
+  const height = root2.match(extractorRegExps.height);
+  const viewbox = root2.match(extractorRegExps.viewbox);
+  return {
+    height: height && parseLength(height[2]),
+    viewbox: viewbox && parseViewbox(viewbox[2]),
+    width: width && parseLength(width[2])
+  };
+}
+function calculateByDimensions(attrs) {
+  return {
+    height: attrs.height,
+    width: attrs.width
+  };
+}
+function calculateByViewbox(attrs, viewbox) {
+  const ratio = viewbox.width / viewbox.height;
+  if (attrs.width) {
+    return {
+      height: Math.floor(attrs.width / ratio),
+      width: attrs.width
+    };
+  }
+  if (attrs.height) {
+    return {
+      height: attrs.height,
+      width: Math.floor(attrs.height * ratio)
+    };
+  }
+  return {
+    height: viewbox.height,
+    width: viewbox.width
+  };
+}
+var SVG = {
+  validate: (view) => svgReg.test(view.utf8(0, 1e3)),
+  calculate(view) {
+    const root2 = view.utf8().match(extractorRegExps.root);
+    if (root2) {
+      const attrs = parseAttributes(root2[0]);
+      if (attrs.width && attrs.height) {
+        return calculateByDimensions(attrs);
+      }
+      if (attrs.viewbox) {
+        return calculateByViewbox(attrs, attrs.viewbox);
+      }
+    }
+    throw new TypeError("Invalid SVG");
+  }
+};
+
+// node_modules/image-size/dist/esm/types/tga.js
+var IMAGE_TYPES = /* @__PURE__ */ new Set([1, 2, 3, 9, 10, 11]);
+var COLOR_MAPPED_IMAGE_TYPES = /* @__PURE__ */ new Set([1, 9]);
+var PIXEL_DEPTHS = /* @__PURE__ */ new Set([8, 15, 16, 24, 32]);
+var isValidColorMapType = (colorMapType) => colorMapType <= 1;
+var isValidImageType = (imageType) => IMAGE_TYPES.has(imageType);
+var isColorMapped = (imageType) => COLOR_MAPPED_IMAGE_TYPES.has(imageType);
+var hasMatchingColorMap = (colorMapType, colorMapped) => colorMapped === (colorMapType === 1);
+var hasColorMapSpec = (view) => view.u16le(3) !== 0 || view.u16le(5) !== 0 || view.u8(7) !== 0;
+var isValidPixelDepth = (depth) => PIXEL_DEPTHS.has(depth);
+var TGA = {
+  validate(view) {
+    const colorMapType = view.u8(1);
+    if (!isValidColorMapType(colorMapType))
+      return false;
+    const imageType = view.u8(2);
+    if (!isValidImageType(imageType))
+      return false;
+    const colorMapped = isColorMapped(imageType);
+    if (!hasMatchingColorMap(colorMapType, colorMapped))
+      return false;
+    if (!colorMapped && hasColorMapSpec(view))
+      return false;
+    return isValidPixelDepth(view.u8(16));
+  },
+  calculate(view) {
+    return {
+      height: view.u16le(14),
+      width: view.u16le(12)
+    };
+  }
+};
+
+// node_modules/image-size/dist/esm/types/tiff.js
+var CONSTANTS = {
+  TAG: {
+    WIDTH: 256,
+    HEIGHT: 257,
+    COMPRESSION: 259,
+    ORIENTATION: 274
+  },
+  TYPE: {
+    SHORT: 3,
+    LONG: 4,
+    LONG8: 16
+  },
+  ENTRY_SIZE: {
+    STANDARD: 12,
+    BIG: 20
+  },
+  COUNT_SIZE: {
+    STANDARD: 2,
+    BIG: 8
+  }
+};
+function readTagValue(view, type, offset, le) {
+  switch (type) {
+    case CONSTANTS.TYPE.SHORT:
+      return view.getUint16(offset, le);
+    case CONSTANTS.TYPE.LONG:
+      return view.getUint32(offset, le);
+    case CONSTANTS.TYPE.LONG8: {
+      const value = Number(view.getBigUint64(offset, le));
+      if (value > Number.MAX_SAFE_INTEGER) {
+        throw new TypeError("Invalid Tiff. Value too large");
+      }
+      return value;
+    }
+    default:
+      return 0;
+  }
+}
+function extractTags(view, startOffset, { isBigEndian, isBigTiff }) {
+  const tags = {};
+  const entrySize = isBigTiff ? CONSTANTS.ENTRY_SIZE.BIG : CONSTANTS.ENTRY_SIZE.STANDARD;
+  const valueOffset = isBigTiff ? 12 : 8;
+  const le = !isBigEndian;
+  for (let offset = startOffset; offset + entrySize < view.byteLength; offset += entrySize) {
+    const code2 = view.getUint16(offset, le);
+    const type = view.getUint16(offset + 2, le);
+    const length = isBigTiff ? Number(view.getBigUint64(offset + 4, le)) : view.getUint32(offset + 4, le);
+    if (code2 === 0)
+      break;
+    if (length === 1 && (type === CONSTANTS.TYPE.SHORT || type === CONSTANTS.TYPE.LONG || isBigTiff && type === CONSTANTS.TYPE.LONG8)) {
+      tags[code2] = readTagValue(view, type, offset + valueOffset, le);
+    }
+  }
+  return tags;
+}
+function determineFormat(view) {
+  const isBigEndian = view.is(0, "MM");
+  const version = view.getUint16(2, !isBigEndian);
+  return {
+    isBigEndian,
+    isBigTiff: version === 43
+  };
+}
+function validateBigTIFFHeader(view, isBigEndian) {
+  const le = !isBigEndian;
+  const byteSize = view.getUint16(4, le);
+  const reserved = view.getUint16(6, le);
+  if (byteSize !== 8 || reserved !== 0) {
+    throw new TypeError("Invalid BigTIFF header");
+  }
+}
+var signatures = /* @__PURE__ */ new Set([
+  1229531648,
+  1296891946,
+  1229531904,
+  1296891947
+]);
+var TIFF = {
+  validate: (view) => signatures.has(view.u32be(0)),
+  calculate(view) {
+    const format = determineFormat(view);
+    if (format.isBigTiff) {
+      validateBigTIFFHeader(view, format.isBigEndian);
+    }
+    const entryCountSize = format.isBigTiff ? CONSTANTS.COUNT_SIZE.BIG : CONSTANTS.COUNT_SIZE.STANDARD;
+    const le = !format.isBigEndian;
+    const ifdOffset = format.isBigTiff ? Number(view.getBigUint64(8, le)) : view.getUint32(4, le);
+    const tags = extractTags(view, ifdOffset + entryCountSize, format);
+    const info = {
+      height: tags[CONSTANTS.TAG.HEIGHT],
+      width: tags[CONSTANTS.TAG.WIDTH],
+      type: format.isBigTiff ? "bigtiff" : "tiff"
+    };
+    if (tags[CONSTANTS.TAG.COMPRESSION]) {
+      info.compression = tags[CONSTANTS.TAG.COMPRESSION];
+    }
+    if (tags[CONSTANTS.TAG.ORIENTATION]) {
+      info.orientation = tags[CONSTANTS.TAG.ORIENTATION];
+    }
+    if (!info.width || !info.height) {
+      throw new TypeError("Invalid Tiff. Missing tags");
+    }
+    return info;
+  }
+};
+
+// node_modules/image-size/dist/esm/types/webp.js
+function calculateExtended(view) {
+  return {
+    height: 1 + view.u24le(27),
+    width: 1 + view.u24le(24)
+  };
+}
+function calculateLossless(view) {
+  return {
+    height: 1 + ((view.u8(24) & 15) << 10 | view.u8(23) << 2 | (view.u8(22) & 192) >> 6),
+    width: 1 + ((view.u8(22) & 63) << 8 | view.u8(21))
+  };
+}
+function calculateLossy(view) {
+  return {
+    height: view.i16le(28) & 16383,
+    width: view.i16le(26) & 16383
+  };
+}
+var WEBP = {
+  validate(view) {
+    return view.is(0, "RIFF") && view.is(8, "WEBP") && view.is(12, "VP8");
+  },
+  calculate(view) {
+    if (view.is(12, "VP8X")) {
+      const extendedHeader = view.u8(20);
+      const validStart = (extendedHeader & 192) === 0;
+      const validEnd = (extendedHeader & 1) === 0;
+      if (validStart && validEnd) {
+        return calculateExtended(view);
+      }
+      throw new TypeError("Invalid WebP");
+    }
+    if (view.is(12, "VP8 ") && view.u8(20) !== 47) {
+      return calculateLossy(view);
+    }
+    const signature = view.u8(23) !== 157 || view.u8(24) !== 1 || view.u8(25) !== 42;
+    if (view.is(12, "VP8L") && signature) {
+      return calculateLossless(view);
+    }
+    throw new TypeError("Invalid WebP");
+  }
+};
+
+// node_modules/image-size/dist/esm/types/index.js
+var typeHandlers = /* @__PURE__ */ new Map([
+  ["bmp", BMP],
+  ["cur", CUR],
+  ["dds", DDS],
+  ["gif", GIF],
+  ["heif", HEIF],
+  ["icns", ICNS],
+  ["ico", ICO],
+  ["j2c", J2C],
+  ["jp2", JP2],
+  ["jpg", JPG],
+  ["jxl", JXL],
+  ["jxl-stream", JXLStream],
+  ["jxr", JXR],
+  ["ktx", KTX],
+  ["png", PNG],
+  ["pnm", PNM],
+  ["psd", PSD],
+  ["svg", SVG],
+  ["tga", TGA],
+  ["tiff", TIFF],
+  ["webp", WEBP]
+]);
+var types = Array.from(typeHandlers.keys());
+
+// node_modules/image-size/dist/esm/detector.js
+var firstBytes = /* @__PURE__ */ new Map([
+  [0, ["cur", "heif", "ico", "jp2", "jxl", "tga"]],
+  [56, ["psd"]],
+  [60, ["svg"]],
+  [66, ["bmp"]],
+  [68, ["dds"]],
+  [71, ["gif"]],
+  [73, ["tiff", "jxr"]],
+  [77, ["tiff"]],
+  [80, ["pnm"]],
+  [82, ["webp"]],
+  [105, ["icns"]],
+  [137, ["png"]],
+  [171, ["ktx"]],
+  [255, ["j2c", "jpg", "jxl-stream"]]
+]);
+function detector(view) {
+  const byte = view.byteLength > 0 ? view.u8(0) : -1;
+  const candidates = firstBytes.get(byte);
+  const predicate = (type) => {
+    try {
+      return !!typeHandlers.get(type)?.validate(view);
+    } catch (err) {
+      if (err instanceof RangeError)
+        return false;
+      throw err;
+    }
+  };
+  return candidates?.find(predicate) || types.find(predicate);
+}
+
+// node_modules/image-size/dist/esm/lookup.js
+var globalOptions = {
+  disabledTypes: []
+};
+function imageSize(input) {
+  const view = View.from(input);
+  const type = detector(view);
+  if (typeof type !== "undefined") {
+    if (globalOptions.disabledTypes.indexOf(type) > -1) {
+      throw new TypeError(`disabled file type: ${type}`);
+    }
+    let size;
+    try {
+      size = typeHandlers.get(type)?.calculate(view);
+    } catch (err) {
+      if (!(err instanceof RangeError))
+        throw err;
+      throw new TypeError(`Invalid ${type}, input is truncated`);
+    }
+    if (size !== void 0) {
+      size.type = size.type ?? type;
+      if (size.images && size.images.length > 1) {
+        const largestImage = size.images.reduce((largest, current) => {
+          return current.width * current.height > largest.width * largest.height ? current : largest;
+        }, size.images[0]);
+        size.width = largestImage.width;
+        size.height = largestImage.height;
+      }
+      return size;
+    }
+  }
+  throw new TypeError(`unsupported file type: ${type}`);
+}
 var imageSearchCache = /* @__PURE__ */ new Map();
 function findProjectRoot(filePath) {
   let currentDir = filePath ? path.dirname(filePath) : process.cwd();
@@ -11286,7 +11100,7 @@ function rehypeImageDimensions() {
       const assetPath = findImageSafely(src, file?.path);
       if (!assetPath) return;
       try {
-        const dimensions = (0, import_image_size.imageSize)(assetPath);
+        const dimensions = imageSize(new Uint8Array(fs.readFileSync(assetPath)));
         if (dimensions?.width && dimensions?.height) {
           node2.properties.width = dimensions.width;
           node2.properties.height = dimensions.height;

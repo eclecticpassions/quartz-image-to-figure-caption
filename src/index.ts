@@ -133,7 +133,7 @@ function rehypeImageDimensions() {
       if (!assetPath) return;
 
       try {
-        const dimensions = imageSize(assetPath);
+        const dimensions = imageSize(new Uint8Array(fs.readFileSync(assetPath)));
         if (dimensions?.width && dimensions?.height) {
           node.properties.width = dimensions.width;
           node.properties.height = dimensions.height;
